@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NIPS DDoS IoMT — Consola SOC</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 24px; }
+    h1, h2 { margin: 0 0 12px; }
+    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; padding-bottom: 16px; margin-bottom: 24px; }
+    .badge { padding: 6px 12px; border-radius: 6px; font-weight: 700; font-size: 0.85rem; }
+    .badge-shadow { background: #854d0e; color: #fef08a; }
+    .badge-active { background: #991b1b; color: #fecaca; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 18px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #334155; }
+    th { color: #94a3b8; font-weight: 600; }
+    button { background: #dc2626; color: #fff; border: none; padding: 6px 10px; border-radius: 5px; cursor: pointer; font-weight: 600; }
+    button:hover { background: #b91c1c; }
+    .tag { background: #334155; padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <h1>NIPS DDoS IoMT — Consola de Mitigación Activa</h1>
+      <span id="fw-info" style="color:#94a3b8">Cargando estado del motor...</span>
+    </div>
+    <div id="mode-badge" class="badge badge-shadow">MODO: --</div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>IPs en Cuarentena Activa (<span id="q-count">0</span>)</h2>
+      <table>
+        <thead>
+          <tr><th>IP Origen</th><th>Ataque</th><th>TTL Restante</th><th>Acción</th></tr>
+        </thead>
+        <tbody id="quarantine-body"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>Últimas Decisiones de Auditoría</h2>
+      <table>
+        <thead>
+          <tr><th>Hora</th><th>IP Origen</th><th>Tipo</th><th>Prob.</th><th>Decisión</th></tr>
+        </thead>
+        <tbody id="audit-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    async function releaseIP(ip) {
+      await fetch(`/quarantine/${encodeURIComponent(ip)}`, { method: 'DELETE' });
+      refreshAll();
+    }
+
+    async function refreshAll() {
+      const [healthRes, qRes, auditRes] = await Promise.all([
+        fetch('/health'), fetch('/quarantine'), fetch('/audit?limit=12')
+      ]);
+      const health = await healthRes.json();
+      const qData = await qRes.json();
+      const auditData = await auditRes.json();
+
+      const badge = document.getElementById('mode-badge');
+      badge.textContent = `MODO: ${health.mode.toUpperCase()}`;
+      badge.className = `badge ${health.mode === 'active' ? 'badge-active' : 'badge-shadow'}`;
+      document.getElementById('fw-info').textContent =
+        `Backend Firewall: ${health.firewall_backend} | Variables: ${health.features_count} | Umbral Alerta: ${health.alert_threshold}`;
+
+      document.getElementById('q-count').textContent = qData.count;
+      const now = Date.now() / 1000;
+      document.getElementById('quarantine-body').innerHTML = qData.blocked_ips.map(item => {
+        const remMin = Math.max(0, Math.ceil((item.expires_at - now) / 60));
+        return `<tr>
+          <td><span class="tag">${item.ip}</span></td>
+          <td>${item.attack_type || 'DDoS'}</td>
+          <td>${remMin} min</td>
+          <td><button onclick="releaseIP('${item.ip}')">Liberar</button></td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="4" style="color:#64748b">Sin IPs bloqueadas actualmente</td></tr>';
+
+      document.getElementById('audit-body').innerHTML = auditData.events.slice().reverse().map(ev => {
+        const dt = new Date(ev.timestamp * 1000).toLocaleTimeString();
+        return `<tr>
+          <td>${dt}</td>
+          <td><span class="tag">${ev.src_ip}</span></td>
+          <td>${ev.attack_type}</td>
+          <td>${(ev.prob_attack * 100).toFixed(2)}%</td>
+          <td><strong>${ev.action}</strong></td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="5" style="color:#64748b">Sin eventos registrados</td></tr>';
+    }
+
+    refreshAll();
+    setInterval(refreshAll, 2000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+system:
+  mode: "shadow" # "shadow" (dry-run) o "active" (bloqueo real)
+  interface: "enp1s0"
+  window_seconds: 2
+
+mitigation:
+  prob_alert_threshold: 0.70
+  prob_block_threshold: 0.90
+  consecutive_flows_required: 3
+  recurrence_window_seconds: 5
+  default_ttl_minutes: 30
+  max_ipset_entries: 10000
+
+model:
+  binary_model_path: "models/mejor_binaria.joblib"
+  multiclass_model_path: "models/mejor_multiclase.joblib"
+  variables_path: "data/processed/variables.json"

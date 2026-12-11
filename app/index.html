@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NIPS DDoS IoMT — Consola SOC</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 3v5c0 4.97-3.05 9.28-7 10.5C8.05 20.28 5 15.97 5 11V6l7-3z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4" />
+          </svg>
+        </div>
+        <div>
+          <h1>NIPS DDoS IoMT</h1>
+          <p class="subtitle">Consola de Detección y Mitigación Activa</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="sync-pill" id="connection-pill">
+          <span class="pulse-dot" id="connection-dot"></span>
+          <span id="connection-text">Conectando...</span>
+        </div>
+
+        <button class="btn-ghost" id="toggle-polling" type="button" title="Pausar o reanudar actualización automática">
+          Auto: <strong id="polling-state">ON</strong>
+        </button>
+
+        <button class="btn-ghost" id="refresh-now" type="button" title="Actualizar ahora">
+          Actualizar
+        </button>
+
+        <div id="mode-badge" class="mode-badge mode-shadow">MODO: --</div>
+      </div>
+    </header>
+
+    <div id="api-alert" class="api-alert hidden" role="status">
+      <span id="api-alert-msg">No se pudo conectar con la API de inferencia. Reintentando automáticamente...</span>
+    </div>
+
+    <section class="kpi-grid" aria-label="Resumen del sistema">
+      <article class="kpi-card">
+        <span class="kpi-label">IPs en Cuarentena</span>
+        <div class="kpi-value-row">
+          <strong class="kpi-value" id="kpi-quarantine">0</strong>
+          <span class="kpi-chip chip-danger" id="kpi-quarantine-chip">Activas</span>
+        </div>
+        <span class="kpi-meta" id="kpi-fw-backend">Backend: --</span>
+      </article>
+
+      <article class="kpi-card">
+        <span class="kpi-label">Eventos Auditados</span>
+        <div class="kpi-value-row">
+          <strong class="kpi-value" id="kpi-audit-total">0</strong>
+          <span class="kpi-chip chip-warn" id="kpi-blocked-rate">0% bloqueo</span>
+        </div>
+        <span class="kpi-meta" id="kpi-last-sync">Última sincronización: --</span>
+      </article>
+
+      <article class="kpi-card">
+        <span class="kpi-label">Modelos ML</span>
+        <div class="kpi-value-row">
+          <strong class="kpi-value" id="kpi-models">--</strong>
+          <span class="kpi-chip chip-ok" id="kpi-models-chip">Verificando</span>
+        </div>
+        <span class="kpi-meta" id="kpi-features">Variables: --</span>
+      </article>
+
+      <article class="kpi-card">
+        <span class="kpi-label">Umbral de Alerta</span>
+        <div class="kpi-value-row">
+          <strong class="kpi-value" id="kpi-threshold">--</strong>
+          <span class="kpi-chip chip-info">Sensibilidad</span>
+        </div>
+        <span class="kpi-meta">Ventana de monitoreo: 2s</span>
+      </article>
+    </section>
+
+    <main class="main-grid">
+      <section class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Cuarentena Activa <span class="count-pill" id="q-count">0</span></h2>
+            <p class="panel-desc">Direcciones bloqueadas temporalmente por el motor de mitigación</p>
+          </div>
+          <input
+            type="search"
+            id="quarantine-search"
+            class="search-input"
+            placeholder="Filtrar IP o ataque..."
+            aria-label="Filtrar IPs en cuarentena"
+          />
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>IP Origen</th>
+                <th>Tipo de Ataque</th>
+                <th>TTL Restante</th>
+                <th class="th-right">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="quarantine-body">
+              <tr>
+                <td colspan="4" class="empty-cell">Cargando cuarentena...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Auditoría de Decisiones</h2>
+            <p class="panel-desc">Últimas clasificaciones y acciones registradas en tiempo real</p>
+          </div>
+          <div class="filter-group" role="group" aria-label="Filtrar por decisión">
+            <button class="filter-btn active" data-filter="ALL" type="button">Todos</button>
+            <button class="filter-btn" data-filter="BLOCK" type="button">BLOCK</button>
+            <button class="filter-btn" data-filter="ALERT" type="button">ALERT</button>
+            <button class="filter-btn" data-filter="ALLOW" type="button">ALLOW</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Hora</th>
+                <th>IP Origen</th>
+                <th>Tipo</th>
+                <th>Probabilidad</th>
+                <th>Decisión</th>
+              </tr>
+            </thead>
+            <tbody id="audit-body">
+              <tr>
+                <td colspan="5" class="empty-cell">Cargando eventos...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>

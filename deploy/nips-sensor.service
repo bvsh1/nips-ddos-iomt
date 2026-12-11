@@ -1,0 +1,15 @@
+[Unit]
+Description=NIPS DDoS IoMT - Sensor de Red NFStream y Mitigación
+After=network.target nips-api.service
+Requires=nips-api.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/nips-ddos-iomt
+Environment="PYTHONPATH=/opt/nips-ddos-iomt"
+ExecStart=/opt/nips-ddos-iomt/venv/bin/python src/extractor/live_extractor.py
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

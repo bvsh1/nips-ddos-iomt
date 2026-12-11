@@ -1,0 +1,15 @@
+venv/
+__pycache__/
+*.pyc
+*.parquet
+*.pcap
+*.log
+logs/*
+!logs/.gitkeep
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+data/calibration/*
+!data/calibration/.gitkeep
+.env
